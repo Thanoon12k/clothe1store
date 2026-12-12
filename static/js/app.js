@@ -326,12 +326,12 @@ const cart = {
       <div class="cart__sum total"><span>Total</span><span>${money(sub + shipping)}</span></div>
       <form class="checkout" id="checkout" novalidate>
         <input name="name" placeholder="Full name" autocomplete="name" value="${esc(saved.name || '')}" required>
-        <input name="email" type="email" placeholder="Email" autocomplete="email" value="${esc(saved.email || '')}" required>
-        <input name="city" placeholder="City" autocomplete="address-level2" value="${esc(saved.city || '')}">
+        <input name="phone" type="tel" placeholder="Phone (optional)" autocomplete="tel" value="${esc(saved.phone || '')}">
+        <input name="city" placeholder="City" autocomplete="address-level2" value="${esc(saved.city || '')}" required>
         <p class="checkout__err" id="checkoutErr"></p>
-        <button class="btn btn--dark btn--block btn--lg" type="submit">Place order — ${money(sub + shipping)}</button>
+        <button class="btn btn--dark btn--block btn--lg" type="submit">Order via WhatsApp — ${money(sub + shipping)}</button>
       </form>
-      <p class="muted" style="text-align:center;margin:0">Demo checkout · no payment is taken</p>`;
+      <p class="muted" style="text-align:center;margin:0">Opens WhatsApp · send your message to request confirmation. No payment is taken.</p>`;
   },
 };
 
@@ -369,39 +369,25 @@ $('#cartItems').addEventListener('click', (e) => {
     cart.setQty(id, l.qty + Number(e.target.closest('[data-q]').dataset.q));
   }
 });
-$('#cartFoot').addEventListener('submit', async (e) => {
+$('#cartFoot').addEventListener('submit', (e) => {
   e.preventDefault();
   const f = e.target;
-  const btn = f.querySelector('button[type=submit]');
   const err = $('#checkoutErr');
-  const body = { name: f.name.value.trim(), email: f.email.value.trim(), city: f.city.value.trim(), items: state.cart.map(({ slug, color, size, qty }) => ({ slug, color, size, qty })) };
-  store.set('kaldr-checkout', { name: body.name, email: body.email, city: body.city });
-  btn.classList.add('is-busy');
-  err.textContent = '';
-  try {
-    const { order } = await api('/api/orders', { method: 'POST', body });
-    state.cart = [];
-    store.set('kaldr-cart', []);
-    $('#cartCount').textContent = '0';
-    $('#cartHeadCount').textContent = '';
-    $('#cartShip').hidden = true;
-    $('#cartItems').innerHTML = `<div class="success">
-      <div class="success__badge">✓</div>
-      <h4>Thank you, ${esc(order.name)}!</h4>
-      <p class="muted">Your order is confirmed and already being packed.</p>
-      <code>${esc(order.code)}</code>
-      <p class="muted">${order.items.length} item${order.items.length > 1 ? 's' : ''} · ${money(order.total)}${order.shipping ? '' : ' · free express shipping'}</p>
-      <button class="btn btn--dark" type="button" data-close-cart>Keep exploring</button></div>`;
-    $('#cartFoot').innerHTML = '';
-    audio.success();
-    confetti(220, innerWidth - 230, innerHeight * 0.35);
-    refreshProducts();
-  } catch (ex) {
-    err.textContent = ex.message;
-    audio.error();
-  } finally {
-    btn.classList.remove('is-busy');
-  }
+  const name = f.elements.name.value.trim(), city = f.elements.city.value.trim(), phone = f.elements.phone.value.trim();
+  if (!name || !city) { err.textContent = 'Please enter your name and city.'; return; }
+  const lines = state.cart.map(l => {
+    const p = state.bySlug.get(l.slug);
+    if (!p) return null;
+    const c = p.colors.find(x => x.key === l.color);
+    return `${p.name} | ${c?.name || l.color} | Size: ${l.size} | Qty: ${l.qty} | ${money(p.price * l.qty)}`;
+  }).filter(Boolean);
+  if (!lines.length || lines.length !== state.cart.length) { err.textContent = 'Please check your bag.'; return; }
+  const sub = cart.subtotal(), shipping = sub >= (DATA.freeShipping || 250) ? 0 : 12;
+  const message = ['Hello KALDR, I would like to enquire about this order:', ...lines, '', 'Name: ' + name, 'City: ' + city, ...(phone ? ['Phone: ' + phone] : []), 'Subtotal: ' + money(sub), 'Shipping: ' + money(shipping), 'Estimated total: ' + money(sub + shipping), 'Please confirm availability and final price.'].join('\n');
+  store.set('kaldr-checkout', { name, city, phone });
+  const recipient = String(DATA.whatsapp || '').replace(/\D/g, '');
+  if (!recipient) { err.textContent = 'WhatsApp contact is unavailable.'; return; }
+  location.href = 'https://wa.me/' + recipient + '?text=' + encodeURIComponent(message);
 });
 
 /* ================================================================ */

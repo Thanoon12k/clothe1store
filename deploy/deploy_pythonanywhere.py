@@ -61,7 +61,7 @@ PYVER = os.environ.get("PA_PYTHON", "python310")
 API = f"https://{HOST}/api/v0/user/{USER}"
 WSGI_PATH = f"/var/www/{DOMAIN.replace('.', '_')}_wsgi.py"
 
-INCLUDE = ["app.py", "wsgi.py", "requirements.txt", "data/__init__.py", "data/catalog.py", "templates", "static"]
+INCLUDE = ["app.py", "wsgi.py", "requirements.txt", "data/__init__.py", "data/catalog.py", "data/locale_ar.py", "templates", "static"]
 SKIP_SUFFIX = (".db", ".db-journal", ".pyc")
 SKIP_NAMES = {"_lab.html", "__pycache__", ".DS_Store"}
 

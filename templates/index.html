@@ -1,7 +1,19 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="utf-8">
+{% if auto_language %}
+<script>
+(function(){
+ const arab = new Set('IQ SA AE KW QA BH OM YE JO PS LB SY EG SD LY TN DZ MA MR SO DJ KM'.split(' '));
+ const zones = /^(Asia\/(Baghdad|Riyadh|Kuwait|Bahrain|Qatar|Dubai|Muscat|Aden|Amman|Gaza|Hebron|Beirut|Damascus)|Africa\/(Cairo|Khartoum|Tripoli|Tunis|Algiers|Casablanca|El_Aaiun|Nouakchott|Mogadishu|Djibouti)|Indian\/Comoro)$/;
+ let tz = ''; try { tz=Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch(e) {}
+ const region=(navigator.language||'').split('-').slice(1).find(x=>/^[A-Z]{2}$/.test(x));
+ const desired=zones.test(tz)||arab.has(region)?'ar':region?'en':(navigator.language||'').startsWith('ar')?'ar':'en';
+ const u=new URL(location.href); u.searchParams.set('lang',desired); location.replace(u.href);
+})();
+</script>
+{% endif %}
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{% if page_title %}{{ page_title }} — {% endif %}KALDR — Technical Outerwear · FW26</title>
   <meta name="description" content="KALDR FW26: down puffers, storm shells and polar parkas, rendered in real-time 3D. Drag the rail, try on every colourway, shop the drop.">
@@ -59,9 +71,9 @@
       <a href="#drop" data-sfx>The Drop</a>
       <a href="#tech" data-sfx>Tech</a>
       <a href="#colors" data-sfx>Colourways</a>
-      <a href="#shop" data-sfx>Shop</a>
+      <a href="#shop" data-sfx>Shop</a><a href="#about" data-sfx>About us</a>
     </nav>
-    <div class="nav__actions">
+    <div class="nav__actions"><a class="lang-switch" href="?lang=ar" hreflang="ar" lang="ar">العربية</a>
       <button class="sound" id="soundBtn" type="button" aria-pressed="false" aria-label="Toggle sound" data-sfx>
         <span class="sound__bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
         <span class="sound__label" id="soundLabel">Sound off</span>
@@ -254,6 +266,7 @@
         </form>
         <p class="join__note" id="joinNote">No spam. Just snow reports and early access.</p>
       </div>
+<section class="about-kaldr" id="about"><p class="eyebrow">About us · Developer</p><h2>About KALDR</h2><p>KALDR is an interactive 3D clothing store demo developed by Thanoon Younis Mohammed, a software developer based in Mosul, Iraq. Explore real-time WebGL garments, colourways and a WhatsApp order enquiry.</p><a class="btn btn--dark" href="https://thanoon-pro.netlify.app/">Developer portfolio ↗</a> <a class="btn btn--ghost" href="https://wa.me/{{ whatsapp_number }}">Contact on WhatsApp</a></section>
       <footer class="footer">
         <div class="footer__brand">KALDR<sup>®</sup></div>
         <div class="footer__cols">
@@ -293,7 +306,7 @@
   <canvas class="confetti" id="confetti" aria-hidden="true"></canvas>
 
   <script>
-    window.__KALDR__ = {{ {'products': products, 'featured': featured, 'freeShipping': free_shipping, 'openSlug': open_slug or None} | tojson }};
+    window.__KALDR__ = {{ {'products': products, 'featured': featured, 'freeShipping': free_shipping, 'openSlug': open_slug or None, 'whatsapp': whatsapp_number, 'lang': lang} | tojson }};
   </script>
   <script type="module" src="{{ url_for('static', filename='js/app.js') }}?v={{ v }}"></script>
 </body>

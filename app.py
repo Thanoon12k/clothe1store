@@ -22,6 +22,47 @@ app = Flask(__name__, static_folder="static", template_folder="templates")
 app.config["JSON_SORT_KEYS"] = False
 app.config["MAX_CONTENT_LENGTH"] = 64 * 1024
 
+
+from data.locale_ar import localize_product, AR_TERMS
+
+AR_COUNTRIES = set("IQ SA AE KW QA BH OM YE JO PS LB SY EG SD LY TN DZ MA MR SO DJ KM".split())
+def language():
+    explicit = request.args.get("lang")
+    if explicit in ("ar", "en"):
+        return explicit
+    saved = request.cookies.get("kaldr_lang")
+    if saved in ("ar", "en"):
+        return saved
+    country = (request.headers.get("CF-IPCountry") or request.headers.get("X-Country-Code") or "").upper()
+    if re.fullmatch(r"[A-Z]{2}", country) and country != "XX":
+        return "ar" if country in AR_COUNTRIES else "en"
+    return request.accept_languages.best_match(["en", "ar"]) or "en"
+
+@app.context_processor
+def locale_context():
+    country = (request.headers.get("CF-IPCountry") or request.headers.get("X-Country-Code") or "").upper()
+    return dict(lang=language(), auto_language=not (request.args.get("lang") in ("ar", "en") or request.cookies.get("kaldr_lang") in ("ar", "en") or (re.fullmatch(r"[A-Z]{2}", country) and country != "XX")),
+                whatsapp_number=re.sub(r"[^0-9]", "", os.environ.get("KALDR_WHATSAPP", "9647702790915")))
+
+@app.after_request
+def language_preference(response):
+    if request.args.get("lang") in ("ar", "en") and not request.path.startswith("/api/"):
+        response.set_cookie("kaldr_lang", request.args["lang"], max_age=31536000, samesite="Lax", secure=request.is_secure)
+    if not request.path.startswith("/static/"):
+        response.vary.add("Cookie")
+        response.vary.add("Accept-Language")
+        response.vary.add("CF-IPCountry")
+        response.vary.add("X-Country-Code")
+        if request.path.startswith("/api/"):
+            response.headers["Cache-Control"] = "no-store"
+    if language() == "ar" and response.is_json and response.status_code >= 400:
+        payload = response.get_json()
+        if isinstance(payload, dict) and "error" in payload:
+            payload["error"] = AR_TERMS.get(payload["error"], "تعذر إتمام العملية. تحقق من البيانات وحاول مجدداً.")
+            response.set_data(json.dumps(payload, ensure_ascii=False))
+    return response
+
+
 EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,190}\.[^@\s]{2,24}$")
 SIZES = ["XS", "S", "M", "L", "XL", "XXL"]
 FREE_SHIPPING = 250
@@ -203,7 +244,7 @@ def product_row_to_dict(row, full=False):
         d["reviews"] = [dict(r) for r in db.execute(
             "SELECT name,city,rating,title,body,created FROM reviews WHERE product_id=? ORDER BY created DESC LIMIT 20",
             (row["id"],))]
-    return d
+    return localize_product(d) if language() == 'ar' else d
 
 
 def all_products(category=None, q=None, sort=None, fit=None):
@@ -215,7 +256,8 @@ def all_products(category=None, q=None, sort=None, fit=None):
     if fit and fit.lower() != "all":
         sql += " AND (lower(fit)=lower(?) OR fit='Unisex')"
         args.append(fit)
-    if q:
+    arabic_search = bool(q and language() == 'ar')
+    if q and not arabic_search:
         sql += (" AND (lower(name) LIKE ? OR lower(tagline) LIKE ? OR lower(category) LIKE ? OR lower(colors) LIKE ?"
                 " OR lower(style) LIKE ?)")
         like = f"%{q.lower()}%"
@@ -229,7 +271,10 @@ def all_products(category=None, q=None, sort=None, fit=None):
         "new": "position DESC",
     }.get(sort, "position ASC")
     rows = db.execute(f"{sql} ORDER BY {order}", args).fetchall()
-    return [product_row_to_dict(r) for r in rows]
+    products = [product_row_to_dict(r) for r in rows]
+    if arabic_search:
+        products = [p for p in products if q.casefold() in json.dumps([p["name"], p["tagline"], p["style"], p["category"], p["colors"], p["slug"], p.get("name_en", "")], ensure_ascii=False).casefold()]
+    return products
 
 
 def clean(s, n=120):
@@ -241,7 +286,7 @@ def clean(s, n=120):
 def index():
     products = all_products()
     featured = next((p for p in products if p["featured"]), products[0] if products else None)
-    return render_template("index.html", products=products, featured=featured, v=ASSET_VERSION,
+    return render_template("index_ar.html" if language() == "ar" else "index.html", products=products, featured=featured, v=ASSET_VERSION,
                            free_shipping=FREE_SHIPPING)
 
 
@@ -254,8 +299,8 @@ def product_page(slug):
         abort(404)
     products = all_products()
     featured = next((p for p in products if p["featured"]), products[0])
-    return render_template("index.html", products=products, featured=featured, v=ASSET_VERSION,
-                           free_shipping=FREE_SHIPPING, open_slug=slug, page_title=row["name"])
+    return render_template("index_ar.html" if language() == "ar" else "index.html", products=products, featured=featured, v=ASSET_VERSION,
+                           free_shipping=FREE_SHIPPING, open_slug=slug, page_title=product_row_to_dict(row)["name"])
 
 
 # -------------------------------------------------------------------------- api
@@ -425,7 +470,7 @@ def api_stats():
 def not_found(_e):
     if request.path.startswith("/api/"):
         return jsonify(error="Not found"), 404
-    return render_template("404.html"), 404
+    return render_template("404_ar.html" if language() == "ar" else "404.html"), 404
 
 
 if __name__ == "__main__":

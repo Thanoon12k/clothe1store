@@ -5,9 +5,9 @@ on:
   workflow_dispatch:
     inputs:
       username:
-        description: PythonAnywhere username
-        required: true
-        default: brainstorma
+        description: PythonAnywhere username (leave empty to detect it from the token)
+        required: false
+        default: ""
 
 jobs:
   deploy:
@@ -23,6 +23,6 @@ jobs:
           KALDR_DB=/tmp/kaldr.db python -c "from app import app; c=app.test_client(); assert c.get('/').status_code==200; assert c.get('/api/products').json['total']>=40; print('ok')"
       - name: Deploy
         env:
-          PA_TOKEN: ${{ secrets.PA_TOKEN }}
-          PA_USERNAME: ${{ inputs.username }}
+          PA_TOKEN: ${{ secrets.PYA_TOKEN }}
+          PA_USERNAME: ${{ inputs.username }},${{ vars.PYA_USERNAME }},clothe1store,clothestore,clothe1,clothes1store,clothe1shop,thanoon12k,Thanoon12k,thanoon,clothe1store1
         run: python deploy/deploy_pythonanywhere.py

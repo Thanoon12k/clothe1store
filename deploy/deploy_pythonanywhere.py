@@ -3,7 +3,8 @@
 
 Environment:
   PA_TOKEN     PythonAnywhere API token            (required)
-  PA_USERNAME  PythonAnywhere username             (required)
+  PA_USERNAME  PythonAnywhere username, or a comma-separated list of candidates
+               (the first one the token works for is used)
   PA_HOST      www.pythonanywhere.com | eu.pythonanywhere.com   (default www)
   PA_DOMAIN    web app domain   (default <username>.pythonanywhere.com)
   PA_APP_DIR   remote project directory   (default /home/<username>/clothe1store)
@@ -25,10 +26,35 @@ import uuid
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOKEN = os.environ.get("PA_TOKEN", "").strip()
-USER = os.environ.get("PA_USERNAME", "").strip()
-HOST = os.environ.get("PA_HOST", "www.pythonanywhere.com").strip()
-if not TOKEN or not USER:
+CANDIDATES = [u.strip() for u in os.environ.get("PA_USERNAME", "").split(",") if u.strip()]
+HOST = os.environ.get("PA_HOST", "").strip()
+if not TOKEN or not CANDIDATES:
     sys.exit("PA_TOKEN and PA_USERNAME must be set")
+
+
+def _find_account():
+    """Return (username, host) of the first candidate this token can access."""
+    hosts = [HOST] if HOST else ["www.pythonanywhere.com", "eu.pythonanywhere.com"]
+    seen = set()
+    for user in CANDIDATES:
+        if user.lower() in seen:
+            continue
+        seen.add(user.lower())
+        for host in hosts:
+            req = urllib.request.Request(f"https://{host}/api/v0/user/{user}/cpu/",
+                                         headers={"Authorization": f"Token {TOKEN}"})
+            try:
+                with urllib.request.urlopen(req, timeout=30) as r:
+                    if r.status == 200:
+                        return user, host
+            except Exception:  # noqa: BLE001
+                pass
+    sys.exit(f"the token does not match any of: {', '.join(CANDIDATES)} (set the PA_USERNAME input)")
+
+
+import urllib.parse  # noqa: E402
+USER, HOST = _find_account()
+print(f"→ account: {USER} on {HOST}")
 DOMAIN = os.environ.get("PA_DOMAIN", f"{USER}.pythonanywhere.com")
 APP_DIR = os.environ.get("PA_APP_DIR", f"/home/{USER}/clothe1store")
 PYVER = os.environ.get("PA_PYTHON", "python310")

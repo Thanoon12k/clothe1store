@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% if page_title %}{{ page_title }} — {% endif %}KALDR — Technical Outerwear · FW26</title>
+  <meta name="description" content="KALDR FW26: down puffers, storm shells and polar parkas, rendered in real-time 3D. Drag the rail, try on every colourway, shop the drop.">
+  <meta name="theme-color" content="#ecebe6">
+  <meta property="og:title" content="KALDR — Warmth, re-engineered.">
+  <meta property="og:description" content="An interactive 3D outerwear store with a live soundtrack. Drag the rail. Brush the jackets. Find your colour.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111'/%3E%3Cpath d='M18 14h7v15l13-15h9L33 30l15 20h-9L28 35l-3 3v12h-7z' fill='%23ecebe6'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v={{ v }}">
+  <script type="importmap">
+    {"imports": {"three": "{{ url_for('static', filename='js/vendor/three.module.min.js') }}", "three/addons/": "/static/js/vendor/addons/"}}
+  </script>
+</head>
+<body class="is-loading">
+
+  <!-- ============================== LOADER ============================== -->
+  <div class="loader" id="loader" aria-live="polite">
+    <div class="loader__grain"></div>
+    <div class="loader__top">
+      <span>KALDR®</span><span>FW26 — Collection 04</span><span class="hide-sm">Real-time 3D store</span>
+    </div>
+    <div class="loader__brand" aria-hidden="true">
+      <span>K</span><span>A</span><span>L</span><span>D</span><span>R</span>
+    </div>
+    <div class="loader__bottom">
+      <div class="loader__meta">
+        <span class="loader__pct" id="loaderPct">000</span>
+        <span class="loader__msg" id="loaderMsg">Warming up the studio…</span>
+      </div>
+      <div class="loader__bar"><span id="loaderBar"></span></div>
+      <div class="loader__enter" id="loaderEnter">
+        <button class="btn btn--light btn--lg" data-enter="sound">
+          <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          Enter with sound
+        </button>
+        <button class="btn btn--ghost-light" data-enter="silent">Enter in silence</button>
+      </div>
+      <p class="loader__hint">Best experienced with headphones · Press <kbd>M</kbd> to mute</p>
+    </div>
+  </div>
+
+  <!-- ============================== CURSOR ============================== -->
+  <div class="cursor" id="cursor" aria-hidden="true">
+    <div class="cursor__ring"><span class="cursor__label" id="cursorLabel">View</span></div>
+    <div class="cursor__dot"></div>
+  </div>
+
+  <!-- ============================== NAV ============================== -->
+  <header class="nav" id="nav">
+    <a class="nav__logo" href="#top" data-sfx>KALDR<sup>®</sup></a>
+    <nav class="nav__links" aria-label="Primary">
+      <a href="#drop" data-sfx>The Drop</a>
+      <a href="#tech" data-sfx>Tech</a>
+      <a href="#colors" data-sfx>Colourways</a>
+      <a href="#shop" data-sfx>Shop</a>
+    </nav>
+    <div class="nav__actions">
+      <button class="sound" id="soundBtn" type="button" aria-pressed="false" aria-label="Toggle sound" data-sfx>
+        <span class="sound__bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="sound__label" id="soundLabel">Sound off</span>
+      </button>
+      <button class="nav__icon" id="wishBtn" type="button" aria-label="Saved items" data-sfx>
+        <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.1 0 3.6 1.2 5.2 3 1.6-1.8 3.1-3 5.2-3 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+        <span class="nav__badge" id="wishCount">0</span>
+      </button>
+      <button class="nav__cart" id="cartBtn" type="button" data-sfx>
+        Bag <span class="nav__count" id="cartCount">0</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ============================== 3D STAGE ============================== -->
+  <canvas class="stage" id="stage" aria-label="Interactive 3D clothing rail"></canvas>
+  <div class="hotspots" id="hotspots" aria-hidden="true"></div>
+  <div class="hover-tag" id="hoverTag" aria-hidden="true"><b></b><span></span></div>
+
+  <main id="top">
+    <!-- HERO -->
+    <section class="hero" id="hero" data-scene="hero" data-stage-hit>
+      <h1 class="hero__giant" aria-label="KALDR">
+        <span>K</span><span>A</span><span>L</span><span>D</span><span>R</span>
+      </h1>
+      <div class="hero__ui">
+        <div class="hero__top">
+          <p class="eyebrow"><span class="dot dot--live"></span> Live drop · <b id="viewers">48</b> people on the rail now</p>
+          <p class="eyebrow hide-sm">Drag the rail ⟷ · Brush the jackets · Click to try on</p>
+        </div>
+        <div class="hero__bottom">
+          <div class="hero__copy">
+            <h2 class="display" data-split>Warmth,<br>re-engineered.</h2>
+            <p class="lead">{{ products|length }} pieces of technical outerwear across eight silhouettes, rendered live in your browser. Every baffle, zip and hood is generated in real-time — nothing modelled by hand.</p>
+          </div>
+          <div class="hero__cta">
+            <a class="btn btn--dark btn--lg" href="#shop" data-magnetic data-sfx>Shop the drop <span class="arrow">→</span></a>
+            <a class="btn btn--ghost" href="#drop" data-sfx>Explore the story</a>
+          </div>
+        </div>
+      </div>
+      <div class="hero__scroll" aria-hidden="true"><span></span>Scroll</div>
+    </section>
+
+    <!-- THE DROP -->
+    <section class="chapter chapter--drop" id="drop" data-scene="drop">
+      <div class="chapter__sticky">
+        <article class="drop-card reveal" id="dropCard" data-slug="{{ featured.slug }}">
+          <p class="eyebrow">The Drop — 01 / {{ '%02d' % products|length }}</p>
+          <h2 class="drop-card__name" data-split>{{ featured.name }}</h2>
+          <p class="drop-card__tag">{{ featured.tagline }}</p>
+          <div class="drop-card__row">
+            <span class="price">${{ '%.0f' % featured.price }}{% if featured.compare_at %} <s>${{ '%.0f' % featured.compare_at }}</s>{% endif %}</span>
+            <span class="stars" style="--r: {{ featured.rating }}">★★★★★</span>
+            <span class="muted">{{ featured.reviews_count }} reviews</span>
+          </div>
+          <div class="field">
+            <span class="field__label">Colour — <b id="dropColorName">{{ featured.colors[0].name }}</b></span>
+            <div class="swatches" id="dropSwatches">
+              {% for c in featured.colors %}
+              <button class="swatch{% if loop.first %} is-active{% endif %}" style="--c: {{ c.hex }}" data-color="{{ c.key }}" data-hex="{{ c.hex }}" data-name="{{ c.name }}" aria-label="{{ c.name }}" type="button"></button>
+              {% endfor %}
+            </div>
+          </div>
+          <div class="field">
+            <span class="field__label">Size</span>
+            <div class="sizes" id="dropSizes"></div>
+          </div>
+          <div class="drop-card__actions">
+            <button class="btn btn--dark btn--block" id="dropAdd" type="button" data-magnetic>Add to bag — ${{ '%.0f' % featured.price }}</button>
+            <button class="btn btn--icon" id="dropLike" type="button" aria-label="Like">
+              <svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.1 0 3.6 1.2 5.2 3 1.6-1.8 3.1-3 5.2-3 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+            </button>
+          </div>
+          <button class="link" id="dropDetails" type="button" data-sfx>Full details &amp; reviews →</button>
+          <dl class="mini-specs">
+            {% for k, v in featured.get('specs', {}).items() %}<div><dt>{{ k }}</dt><dd>{{ v }}</dd></div>{% endfor %}
+          </dl>
+        </article>
+      </div>
+    </section>
+
+    <!-- TECH -->
+    <section class="chapter chapter--tech" id="tech" data-scene="tech">
+      <div class="chapter__sticky tech">
+        <div class="tech__copy reveal">
+          <p class="eyebrow eyebrow--light">Engineering</p>
+          <h2 class="display display--light" data-split>Built like a shelter.<br>Worn like a hoodie.</h2>
+          <p class="lead lead--light">Box-wall baffles stop cold spots. A 20D recycled ripstop shell sheds sleet. Every seam is placed where a mountain would test it.</p>
+          <div class="stats">
+            <div><b data-count="800">0</b><span>Fill power</span></div>
+            <div><b data-count="20000" data-suffix=" mm">0</b><span>Waterproofing</span></div>
+            <div><b data-count="410" data-suffix=" g">0</b><span>Total weight</span></div>
+            <div><b data-count="-28" data-suffix="°C">0</b><span>Comfort rating</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- COLOURWAYS -->
+    <section class="chapter chapter--color" id="colors" data-scene="color">
+      <div class="chapter__sticky colorway">
+        <div class="colorway__name" id="colorName">Glacier Blue</div>
+      </div>
+      <div class="colorway__ui">
+        <p class="eyebrow">Colourways — <span id="colorIndex">01</span> / <span id="colorTotal">06</span></p>
+        <div class="colorway__foot">
+          <p class="lead">Scroll to shift the signal. Every colour is solution-dyed with 70% less water.</p>
+          <div class="swatches swatches--lg" id="colorSwatches"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MARQUEE + SHOP -->
+    <section class="shop" id="shop" data-scene="shop">
+      <div class="marquee" aria-hidden="true">
+        <div class="marquee__track" id="marquee">
+          <span>Windproof</span><i>✳</i><span>800 Fill Down</span><i>✳</i><span>Recycled Ripstop</span><i>✳</i><span>Free Returns</span><i>✳</i><span>Lifetime Repairs</span><i>✳</i>
+          <span>Windproof</span><i>✳</i><span>800 Fill Down</span><i>✳</i><span>Recycled Ripstop</span><i>✳</i><span>Free Returns</span><i>✳</i><span>Lifetime Repairs</span><i>✳</i>
+        </div>
+      </div>
+      <div class="shop__inner">
+        <header class="shop__head">
+          <div>
+            <p class="eyebrow">The full rail — <span id="shopCount">{{ products|length }}</span> pieces</p>
+            <h2 class="display" data-split>Find your<br>altitude.</h2>
+          </div>
+          <div class="shop__tools">
+            <div class="chips" id="chips" role="tablist">
+              <button class="chip is-active" data-cat="all" type="button">All</button>
+              <button class="chip" data-cat="Puffer" type="button">Puffers</button>
+              <button class="chip" data-cat="Shell" type="button">Shells</button>
+              <button class="chip" data-cat="Parka" type="button">Parkas &amp; Long</button>
+              <button class="chip" data-cat="Bomber" type="button">Bombers</button>
+              <button class="chip" data-cat="Fleece" type="button">Fleece</button>
+              <button class="chip" data-cat="Quilted" type="button">Quilted</button>
+              <button class="chip" data-cat="Vest" type="button">Vests</button>
+              <button class="chip" data-cat="saved" type="button">♡ Saved</button>
+            </div>
+            <div class="shop__row">
+              <label class="search"><svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2"/></svg>
+                <input id="search" type="search" placeholder="Search jackets, colours…" autocomplete="off"></label>
+              <select id="fit" class="select" aria-label="Fit">
+                <option value="">All fits</option>
+                <option value="Women">Women</option>
+                <option value="Men">Men</option>
+              </select>
+              <select id="sort" class="select" aria-label="Sort">
+                <option value="">Featured</option>
+                <option value="popular">Most popular</option>
+                <option value="liked">Most loved</option>
+                <option value="rating">Top rated</option>
+                <option value="new">Newest</option>
+                <option value="price-asc">Price ↑</option>
+                <option value="price-desc">Price ↓</option>
+              </select>
+            </div>
+          </div>
+        </header>
+        <div class="grid" id="grid">
+          {% for p in products %}
+          <a class="card card--ssr" href="/product/{{ p.slug }}"><div class="card__media"></div><div class="card__body"><h3>{{ p.name }}</h3><span>${{ '%.0f' % p.price }}</span></div></a>
+          {% endfor %}
+        </div>
+        <p class="empty" id="empty" hidden>Nothing on this rail yet. Try another filter.</p>
+      </div>
+    </section>
+
+    <!-- SOCIAL PROOF -->
+    <section class="proof" id="proof">
+      <div class="proof__stats">
+        <div><b data-count="0" id="statSold">0</b><span>Jackets on the move</span></div>
+        <div><b id="statRating">4.8</b><span>Average rating</span></div>
+        <div><b data-count="0" id="statMembers">0</b><span>Cold Club members</span></div>
+        <div><b data-count="37">0</b><span>Countries shipped</span></div>
+      </div>
+      <div class="reviews" aria-label="Customer reviews">
+        <div class="reviews__track" id="reviews"></div>
+      </div>
+    </section>
+
+    <!-- NEWSLETTER -->
+    <section class="join" id="join">
+      <div class="join__inner reveal">
+        <p class="eyebrow eyebrow--light">The Cold Club</p>
+        <h2 class="display display--light" data-split>First on the rail.<br>Every drop.</h2>
+        <form class="join__form" id="joinForm" novalidate>
+          <input type="email" name="email" placeholder="you@somewhere-cold.com" required aria-label="Email">
+          <button class="btn btn--light" type="submit" data-magnetic>Join the club</button>
+        </form>
+        <p class="join__note" id="joinNote">No spam. Just snow reports and early access.</p>
+      </div>
+      <footer class="footer">
+        <div class="footer__brand">KALDR<sup>®</sup></div>
+        <div class="footer__cols">
+          <div><h4>Shop</h4><a href="#shop" data-cat-link="Puffer">Puffers</a><a href="#shop" data-cat-link="Shell">Shells</a><a href="#shop" data-cat-link="Parka">Parkas</a><a href="#shop" data-cat-link="Vest">Vests</a></div>
+          <div><h4>Help</h4><a href="#join">Shipping</a><a href="#join">Returns</a><a href="#join">Repairs</a><a href="#join">Size guide</a></div>
+          <div><h4>Follow</h4><a href="#join">Instagram</a><a href="#join">TikTok</a><a href="#join">YouTube</a></div>
+        </div>
+        <p class="footer__legal">© 2026 KALDR Outerwear — a demo store. Every garment on this site is generated in real-time with WebGL.</p>
+      </footer>
+    </section>
+  </main>
+
+  <!-- ============================== PRODUCT DRAWER ============================== -->
+  <div class="scrim" id="scrim"></div>
+  <aside class="pdp" id="pdp" aria-hidden="true" aria-label="Product details">
+    <button class="pdp__close" id="pdpClose" type="button" aria-label="Close">✕</button>
+    <div class="pdp__viewer">
+      <canvas id="viewer"></canvas>
+      <p class="pdp__hint">Drag to rotate · Scroll to zoom</p>
+      <div class="pdp__live"><span class="dot dot--live"></span> <b id="pdpViewers">12</b> viewing now</div>
+    </div>
+    <div class="pdp__info" id="pdpInfo"></div>
+  </aside>
+
+  <!-- ============================== CART ============================== -->
+  <aside class="cart" id="cart" aria-hidden="true" aria-label="Shopping bag">
+    <header class="cart__head">
+      <h3>Your bag <span id="cartHeadCount"></span></h3>
+      <button class="pdp__close" id="cartClose" type="button" aria-label="Close">✕</button>
+    </header>
+    <div class="cart__ship" id="cartShip"><p></p><div class="cart__shipbar"><span></span></div></div>
+    <div class="cart__items" id="cartItems"></div>
+    <footer class="cart__foot" id="cartFoot"></footer>
+  </aside>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <canvas class="confetti" id="confetti" aria-hidden="true"></canvas>
+
+  <script>
+    window.__KALDR__ = {{ {'products': products, 'featured': featured, 'freeShipping': free_shipping, 'openSlug': open_slug or None} | tojson }};
+  </script>
+  <script type="module" src="{{ url_for('static', filename='js/app.js') }}?v={{ v }}"></script>
+</body>
+</html>

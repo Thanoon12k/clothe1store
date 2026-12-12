@@ -1,0 +1,28 @@
+name: Deploy to PythonAnywhere
+
+# Manual only: run it from the Actions tab ("Run workflow").
+on:
+  workflow_dispatch:
+    inputs:
+      username:
+        description: PythonAnywhere username
+        required: true
+        default: brainstorma
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Smoke test
+        run: |
+          pip install -r requirements.txt
+          KALDR_DB=/tmp/kaldr.db python -c "from app import app; c=app.test_client(); assert c.get('/').status_code==200; assert c.get('/api/products').json['total']>=40; print('ok')"
+      - name: Deploy
+        env:
+          PA_TOKEN: ${{ secrets.PA_TOKEN }}
+          PA_USERNAME: ${{ inputs.username }}
+        run: python deploy/deploy_pythonanywhere.py

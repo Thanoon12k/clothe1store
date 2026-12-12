@@ -1,2 +1,2 @@
 Flask>=2.2
-visitor-dashboard[flask]
+visitor-dashboard[flask] @ git+https://github.com/Thanoon12k/visitor-dashboard.git@4496f9a6fe1b3d2120c13ba60c4160db1b4618a2

@@ -7,3 +7,8 @@ venv/
 .env
 static/_lab.html
 node_modules/
+
+/data/visits.db*
+/data/.visits_password
+/instance/
+/visitor_dashboard/

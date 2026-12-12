@@ -21,8 +21,12 @@ jobs:
         run: |
           pip install -r requirements.txt
           KALDR_DB=/tmp/kaldr.db python -c "from app import app; c=app.test_client(); assert c.get('/').status_code==200; assert c.get('/api/products').json['total']>=40; print('ok')"
+      - name: Package visitor dashboard for PythonAnywhere
+        run: |
+          python -c "import visitor_dashboard, shutil; shutil.copytree(visitor_dashboard.__path__[0], 'visitor_dashboard', dirs_exist_ok=True)"
       - name: Deploy
         env:
+          VISITS_PASSWORD: ${{ secrets.VISITS_PASSWORD }}
           PA_TOKEN: ${{ secrets.PYA_TOKEN }}
           PA_USERNAME: ${{ inputs.username }},${{ vars.PYA_USERNAME }},clothe1store,clothestore,clothe1,clothes1store,clothe1shop,thanoon12k,Thanoon12k,thanoon,clothe1store1
         run: python deploy/deploy_pythonanywhere.py

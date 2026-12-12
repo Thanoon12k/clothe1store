@@ -61,7 +61,7 @@ PYVER = os.environ.get("PA_PYTHON", "python310")
 API = f"https://{HOST}/api/v0/user/{USER}"
 WSGI_PATH = f"/var/www/{DOMAIN.replace('.', '_')}_wsgi.py"
 
-INCLUDE = ["app.py", "wsgi.py", "requirements.txt", "data/__init__.py", "data/catalog.py", "data/locale_ar.py", "templates", "static"]
+INCLUDE = ["app.py", "wsgi.py", "requirements.txt", "data/__init__.py", "data/catalog.py", "data/locale_ar.py", "templates", "static", "visitor_dashboard"]
 SKIP_SUFFIX = (".db", ".db-journal", ".pyc")
 SKIP_NAMES = {"_lab.html", "__pycache__", ".DS_Store"}
 
@@ -137,6 +137,9 @@ def main():
             upload(f"{APP_DIR}/{rel}", fh.read(), os.path.basename(rel))
         print(f"  [{i:>3}/{len(files)}] {rel}")
 
+    password = os.environ.get("VISITS_PASSWORD", "").strip()
+    if password:
+        upload(f"{APP_DIR}/data/.visits_password", password.encode(), ".visits_password")
     apps = call("GET", "/webapps/") or []
     app = next((a for a in apps if a["domain_name"] == DOMAIN), None)
 

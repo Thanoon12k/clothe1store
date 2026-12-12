@@ -22,6 +22,58 @@ app = Flask(__name__, static_folder="static", template_folder="templates")
 app.config["JSON_SORT_KEYS"] = False
 app.config["MAX_CONTENT_LENGTH"] = 64 * 1024
 
+# Self-hosted visitor-dashboard, with a password-protected owner dashboard.
+from visitor_dashboard.flask import VisitorDashboard
+from dataclasses import replace
+from flask import Response
+
+def visits_password():
+    value = os.environ.get("VISITS_PASSWORD", "").strip()
+    if value:
+        return value
+    try:
+        with open(os.path.join(BASE_DIR, "data", ".visits_password"), encoding="utf-8") as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
+visits = VisitorDashboard(app, password=visits_password(),
+    db_path=os.path.join(os.path.dirname(DB_PATH), "visits.db"),
+    lang="ar", tz="Asia/Baghdad", title="KALDR / Portfolio",
+    keep_days=180, geo_online=False, ignore=("/api", "/portfolio-analytics", "/privacy"))
+_original_wants = visits.tracker.wants
+def _wants(req, status, content_type):
+    return req.headers.get("dnt") != "1" and req.headers.get("sec-gpc") != "1" and _original_wants(req, status, content_type)
+visits.tracker.wants = _wants
+
+@app.get("/portfolio-analytics")
+def portfolio_analytics():
+    raw = request.args.get("page", "/")
+    if raw not in ("/", "/3d/index.html", "/index.html", "/cv.html") and not re.fullmatch(r"/app/[a-z0-9-]+", raw):
+        return "", 400
+    rq = visits.req()
+    headers = dict(rq.headers)
+    headers["host"] = "thanoon-pro.netlify.app"
+    ref = request.args.get("origin", "")[:500]
+    if ref.startswith(("https://", "http://")):
+        headers["referer"] = ref
+    rq = replace(rq, path="/portfolio" + raw, headers=headers, host="thanoon-pro.netlify.app")
+    if not visits.tracker.wants(rq, 200, "text/html"):
+        return "", 204
+    page, cookies = visits.tracker.track(rq, b"<html><body></body></html>")
+    response = Response(page.replace(b"/visits/track.js", b"/portfolio-visits/track.js").replace(b"/visits/hit", b"/portfolio-visits/hit"), content_type="text/html; charset=utf-8")
+    response.headers["Cache-Control"] = "no-store"
+    visits.cookies(response, cookies)
+    return response
+
+@app.get("/privacy")
+def privacy():
+    return """<!doctype html><html lang="en"><meta charset="utf-8"><title>Privacy / الخصوصية</title>
+    <main style="max-width:720px;margin:40px auto;font:18px/1.7 system-ui;padding:20px">
+    <h1>Privacy / الخصوصية</h1><p>We use self-hosted visitor analytics to measure visits, IP addresses, device information, referral sources and interactions. Logs are retained for up to 180 days. Do Not Track and Global Privacy Control are respected. A visitor cookie identifies returning visits.</p>
+    <p dir="rtl">نستخدم أداة مستضافة لدينا لتسجيل الزيارات وعناوين IP ومعلومات الجهاز ومصدر الزيارة والتفاعلات. نحتفظ بالسجلات لمدة تصل إلى 180 يوماً ونحترم إشارات عدم التتبع. نستخدم ملف تعريف ارتباط للتعرف على الزيارات المتكررة.</p></main></html>"""
+
+
 
 from data.locale_ar import localize_product, AR_TERMS
 

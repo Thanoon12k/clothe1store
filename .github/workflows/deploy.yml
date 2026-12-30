@@ -27,6 +27,7 @@ jobs:
       - name: Deploy
         env:
           VISITS_PASSWORD: ${{ secrets.VISITS_PASSWORD }}
+          ALSALEEM_VISITS_PASSWORD: ${{ secrets.ALSALEEM_VISITS_PASSWORD }}
           PA_TOKEN: ${{ secrets.PYA_TOKEN }}
           PA_USERNAME: ${{ inputs.username }},${{ vars.PYA_USERNAME }},clothe1store,clothestore,clothe1,clothes1store,clothe1shop,thanoon12k,Thanoon12k,thanoon,clothe1store1
         run: python deploy/deploy_pythonanywhere.py

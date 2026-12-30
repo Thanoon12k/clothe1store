@@ -12,3 +12,6 @@ node_modules/
 /data/.visits_password
 /instance/
 /visitor_dashboard/
+
+/data/.alsaleem_visits_password
+/data/alsaleem-visits.db*

@@ -140,6 +140,9 @@ def main():
     password = os.environ.get("VISITS_PASSWORD", "").strip()
     if password:
         upload(f"{APP_DIR}/data/.visits_password", password.encode(), ".visits_password")
+    alsaleem_password = os.environ.get("ALSALEEM_VISITS_PASSWORD", "").strip()
+    if alsaleem_password:
+        upload(f"{APP_DIR}/data/.alsaleem_visits_password", alsaleem_password.encode(), ".alsaleem_visits_password")
     apps = call("GET", "/webapps/") or []
     app = next((a for a in apps if a["domain_name"] == DOMAIN), None)
 

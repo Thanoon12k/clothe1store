@@ -48,9 +48,19 @@ visits.tracker.wants = _wants
 
 # AlSaleem is isolated from the KALDR and portfolio analytics database.
 from alsaleem_analytics import init_alsaleem_analytics
+def alsaleem_visits_password():
+    value = os.environ.get("ALSALEEM_VISITS_PASSWORD", "").strip()
+    if value:
+        return value
+    try:
+        with open(os.path.join(BASE_DIR, "data", ".alsaleem_visits_password"), encoding="utf-8") as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
 alsaleem_visits = init_alsaleem_analytics(app, visits,
     os.path.join(os.path.dirname(DB_PATH), "alsaleem-visits.db"),
-    os.environ.get("ALSALEEM_VISITS_PASSWORD") or visits_password())
+    alsaleem_visits_password())
 
 @app.get("/portfolio-analytics")
 def portfolio_analytics():

@@ -40,11 +40,17 @@ def visits_password():
 visits = VisitorDashboard(app, password=visits_password(),
     db_path=os.path.join(os.path.dirname(DB_PATH), "visits.db"),
     lang="ar", tz="Asia/Baghdad", title="KALDR / Portfolio",
-    keep_days=180, geo_online=False, ignore=("/api", "/portfolio-analytics", "/privacy"))
+    keep_days=180, geo_online=False, ignore=("/api", "/portfolio-analytics", "/privacy", "/alsaleem-analytics", "/alsaleem-visits"))
 _original_wants = visits.tracker.wants
 def _wants(req, status, content_type):
     return req.headers.get("dnt") != "1" and req.headers.get("sec-gpc") != "1" and _original_wants(req, status, content_type)
 visits.tracker.wants = _wants
+
+# AlSaleem is isolated from the KALDR and portfolio analytics database.
+from alsaleem_analytics import init_alsaleem_analytics
+alsaleem_visits = init_alsaleem_analytics(app, visits,
+    os.path.join(os.path.dirname(DB_PATH), "alsaleem-visits.db"),
+    os.environ.get("ALSALEEM_VISITS_PASSWORD") or visits_password())
 
 @app.get("/portfolio-analytics")
 def portfolio_analytics():
